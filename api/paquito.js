@@ -81,6 +81,16 @@ export default async function handler(req, res) {
       res.status(200).json({ movimiento: JSON.parse(m[0]) });
       return;
     }
+    if (b.mode === 'ticket') {
+      await gas('ping', b.idToken);
+      if (!b.image || String(b.image).length > 3000000) throw new Error('Foto no válida o muy grande');
+      const sys = `${PARSER}\nLa imagen es la foto de un ticket o comprobante de compra. Extrae: desc = comercio y qué se compró en pocas palabras, monto = TOTAL pagado, fecha = la del ticket (YYYY-MM-DD; si no se ve usa HOY). Si el ticket indica la forma de pago (tarjeta terminación, efectivo), úsala solo si coincide claramente con una de CUENTAS; si no, deja cuenta vacía y agrégala a faltan. Si no se lee el total, monto null y agrégalo a faltan.\nHOY: ${b.hoy}\nCUENTAS: ${(b.cuentas || []).join(', ')}\nCATEGORIAS: ${(b.categorias || []).join(', ')}\nTIPOS: ${(b.tipos || []).join(', ')}\nNEGOCIOS: ${(b.negocios || []).join(', ')}`;
+      const out = await claude(sys, [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b.image } }, { type: 'text', text: 'Lee este ticket y responde solo con el JSON.' }] }], 600);
+      const m = out.match(/\{[\s\S]*\}/);
+      if (!m) throw new Error('No pude leer el ticket');
+      res.status(200).json({ movimiento: JSON.parse(m[0]) });
+      return;
+    }
     const ctx = await gas('context', b.idToken);
     const hist = (b.history || []).slice(-8).map(h => ({ role: h.role === 'assistant' ? 'assistant' : 'user', content: String(h.content).slice(0, 1500) }));
     hist.push({ role: 'user', content: String(b.message || '').slice(0, 1500) });
