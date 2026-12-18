@@ -1,0 +1,9 @@
+{
+  "name": "Narpinanzas",
+  "short_name": "Narpinanzas",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0B1020",
+  "theme_color": "#0B1020",
+  "icons": [{ "src": "paquito_icon.png", "sizes": "any", "type": "image/png", "purpose": "any" }]
+}
